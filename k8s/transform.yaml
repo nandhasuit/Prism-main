@@ -1,0 +1,104 @@
+﻿# ── prism-transform ────────────────────────────────────────────────────────────
+#
+# Stage 2: Consumes BlobDownloadCompletedEvent, runs ICanonicalPipeline.ProcessFileAsync()
+# to deserialise source file (CSV/JSON/XML) and map to canonical domain objects,
+# serialises CanonicalPipelineResult to pipeline-temp blob, publishes
+# TransformCompletedEvent. Aborts batch if error rate exceeds threshold.
+#
+# Most CPU-intensive stage — allocated higher CPU limits than other services.
+# ─────────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prism-transform
+  namespace: prism
+  labels:
+    app: prism-transform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prism-transform
+  template:
+    metadata:
+      labels:
+        app: prism-transform
+    spec:
+      initContainers:
+        - name: wait-for-kafka
+          image: confluentinc/cp-kafka:7.5.0
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Waiting for Kafka at kafka:9092..."
+              until kafka-topics --bootstrap-server kafka:9092 --list > /dev/null 2>&1; do
+                echo "  not ready, retrying in 5s..."
+                sleep 5
+              done
+              echo "Kafka is ready."
+      containers:
+        - name: prism-transform
+          image: prism.azurecr.io/prism-transform:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: prism-pipeline-config
+          env:
+            - name: ConnectionStrings__PipelineDb
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: SQL_CONNECTION_STRING
+            - name: BlobStorage__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: BLOB_STORAGE_CONNECTION_STRING
+            - name: Prism__Pipeline__Observability__SqlConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: TELEMETRY_SQL_CONNECTION_STRING
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8082
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8082
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "600m"
+              memory: "1Gi"
+      imagePullSecrets:
+        - name: acr-pull-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prism-transform
+  namespace: prism
+  labels:
+    app: prism-transform
+spec:
+  type: ClusterIP
+  selector:
+    app: prism-transform
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8082
+      protocol: TCP

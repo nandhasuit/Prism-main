@@ -1,0 +1,116 @@
+﻿# ── prism-observability ────────────────────────────────────────────────────────
+#
+# Cross-cutting: Runs two always-on background collectors not on the critical
+# pipeline path.
+#
+#   KafkaMetricsCollectorService — polls Kafka AdminClient every 60s, writes
+#   topic offsets (earliest/latest per partition) and consumer group lags to
+#   kafka.TopicOffsets and kafka.ConsumerGroupLags.
+#
+#   DlqMonitorService — subscribes to all DLQ topics for every active CU,
+#   persists each event to kafka.DlqEvents with raw payload, stage name, CU ID,
+#   and correlation ID.
+#
+#   ContainerTelemetryCollectorService — polls K8s API every 60s, writes pod health,
+#   node health, and cluster events to container_telemetry.* tables.
+#
+# A restart or failure does NOT affect pipeline data processing.
+# Fixed at 1 replica — observability data is best-effort; duplicates on restart
+# are acceptable.
+# ─────────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prism-observability
+  namespace: prism
+  labels:
+    app: prism-observability
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prism-observability
+  template:
+    metadata:
+      labels:
+        app: prism-observability
+    spec:
+      initContainers:
+        - name: wait-for-kafka
+          image: confluentinc/cp-kafka:7.5.0
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Waiting for Kafka at kafka:9092..."
+              until kafka-topics --bootstrap-server kafka:9092 --list > /dev/null 2>&1; do
+                echo "  not ready, retrying in 5s..."
+                sleep 5
+              done
+              echo "Kafka is ready."
+      serviceAccountName: prism-observability
+      containers:
+        - name: prism-observability
+          image: prism.azurecr.io/prism-observability:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8086
+          envFrom:
+            - configMapRef:
+                name: prism-pipeline-config
+          env:
+            - name: ConnectionStrings__PipelineDb
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: SQL_CONNECTION_STRING
+            - name: BlobStorage__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: BLOB_STORAGE_CONNECTION_STRING
+            - name: Prism__Pipeline__Observability__SqlConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: TELEMETRY_SQL_CONNECTION_STRING
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8086
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8086
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "150m"
+              memory: "256Mi"
+      imagePullSecrets:
+        - name: acr-pull-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prism-observability
+  namespace: prism
+  labels:
+    app: prism-observability
+spec:
+  type: ClusterIP
+  selector:
+    app: prism-observability
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8086
+      protocol: TCP

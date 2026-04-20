@@ -1,0 +1,57 @@
+﻿# ── db-migrate Job ────────────────────────────────────────────────────────────────
+#
+# One-shot Kubernetes Job. Runs EF Core migrations against PipelineDbContext using
+# the Publishing service as the startup project (it owns all SQL dependencies).
+#
+# WHY A JOB: Multiple services (Ingestion, Publishing) call db.EnsureCreatedAsync()
+# at startup. With separate pods, two pods could race to initialize the schema.
+# This Job runs once before any service pod starts, establishing the authoritative
+# schema via EF Core migrations.
+#
+# DEPLOYMENT ORDER (enforced by deployment script):
+#   kubectl apply -f k8s/jobs/db-migrate-job.yaml
+#   kubectl wait --for=condition=complete job/db-migrate -n prism --timeout=120s
+#   # then apply service Deployments
+#
+# RE-DEPLOY NOTE: kubectl apply on a completed Job returns an error.
+# On re-deploy, delete first:
+#   kubectl delete job db-migrate -n prism --ignore-not-found
+#   kubectl apply -f k8s/jobs/db-migrate-job.yaml
+#
+# The image must be built and pushed to ACR before running this Job:
+#   docker build -t prism.azurecr.io/prism-db-migrate:latest \
+#                -f k8s/dockerfiles/Dockerfile.db-migrate .
+#
+# ttlSecondsAfterFinished auto-cleans the completed Job pod after 1 hour.
+# backoffLimit: 2 — if migrations fail twice it is likely a config or schema
+# conflict that requires human intervention, not a transient failure.
+# ─────────────────────────────────────────────────────────────────────────────────
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migrate
+  namespace: prism
+  labels:
+    app: db-migrate
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app: db-migrate
+    spec:
+      restartPolicy: OnFailure
+      imagePullSecrets:
+        - name: acr-pull-secret
+      containers:
+        - name: db-migrate
+          image: prism.azurecr.io/prism-db-migrate:latest
+          imagePullPolicy: Always
+          # Only the SQL connection string is required — no Kafka or Blob config needed.
+          env:
+            - name: ConnectionStrings__PipelineDb
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: SQL_CONNECTION_STRING

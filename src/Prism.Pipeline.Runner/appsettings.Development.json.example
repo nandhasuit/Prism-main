@@ -1,0 +1,20 @@
+﻿// ─────────────────────────────────────────────────────────────────────────────
+// 12-Factor App — Factor III: Config
+// ─────────────────────────────────────────────────────────────────────────────
+// Copy this file to "appsettings.Development.json" and fill in real values.
+// That file is listed in .gitignore and MUST NEVER be committed.
+//
+// For CI/CD pipelines, inject these settings as environment variables:
+//   ConnectionStrings__PipelineDb
+//   BlobStorage__ConnectionString   (or BlobStorage__AccountUri for Managed Identity)
+//   BlobStorage__ContainerName
+// ─────────────────────────────────────────────────────────────────────────────
+{
+  "ConnectionStrings": {
+    "PipelineDb": "Server=<server>.database.windows.net,1433;Initial Catalog=<database>;User ID=<user>;Password=<password>;Encrypt=True;TrustServerCertificate=True;"
+  },
+  "BlobStorage": {
+    "ConnectionString": "DefaultEndpointsProtocol=https;AccountName=<account>;AccountKey=<key>;EndpointSuffix=core.windows.net",
+    "ContainerName": "<container-name>"
+  }
+}

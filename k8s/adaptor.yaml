@@ -1,0 +1,45 @@
+﻿# ── RETIRED: Prism Pipeline Monolith ───────────────────────────────────────────
+#
+# This file contained the original single-process Deployment, Service, and Ingress
+# for Prism.Pipeline.Runner — the monolithic host that ran all 5 pipeline stages,
+# the webhook receiver, DLQ monitor, and Kafka metrics collector in one pod.
+#
+# It has been replaced by individual per-service manifests as part of the
+# microservices migration. Do NOT apply this file.
+#
+# Replacement files:
+#
+#   k8s/webhook.yaml                       Deployment + Service + Ingress
+#                                          (HTTP gateway + Let's Encrypt TLS)
+#                                          NOTE: Ingress now includes ssl-redirect: "false"
+#                                          annotation that was missing here (caused
+#                                          Let's Encrypt cert to stay in "invalid" state)
+#   k8s/ingestion.yaml                     Deployment + Service
+#   k8s/transform.yaml                     Deployment + Service
+#   k8s/schema-validation.yaml             Deployment + Service
+#   k8s/rules-validation.yaml              Deployment + Service
+#   k8s/publishing.yaml                    Deployment + Service
+#   k8s/observability.yaml                 Deployment + Service (fixed 1 replica)
+#
+#   k8s/jobs/topic-provisioner-job.yaml    Kubernetes Job — creates all 10 Kafka topics
+#   k8s/jobs/db-migrate-job.yaml           Kubernetes Job — runs EF Core migrations
+#
+#   k8s/configmap.yaml                     Updated: added BlobStorage__PipelineTempContainerName,
+#                                          removed plaintext CuPipeline__Observability__SqlConnectionString
+#   k8s/secret.yaml                        Template: added TELEMETRY_SQL_CONNECTION_STRING key
+#
+# Deployment sequence (run Jobs before service Deployments):
+#   kubectl apply -f k8s/kafka.yaml -n prism
+#   kubectl rollout status deployment/kafka -n prism
+#   kubectl delete job topic-provisioner db-migrate -n prism --ignore-not-found
+#   kubectl apply -f k8s/jobs/ -n prism
+#   kubectl wait --for=condition=complete job/topic-provisioner job/db-migrate \
+#     -n prism --timeout=120s
+#   kubectl apply -f k8s/configmap.yaml -n prism
+#   kubectl apply -f k8s/webhook.yaml k8s/ingestion.yaml k8s/transform.yaml \
+#     k8s/schema-validation.yaml k8s/rules-validation.yaml \
+#     k8s/publishing.yaml k8s/observability.yaml -n prism
+#   kubectl rollout status deployment -n prism
+#
+# Kept for historical reference — see git history for original content.
+# ─────────────────────────────────────────────────────────────────────────────────

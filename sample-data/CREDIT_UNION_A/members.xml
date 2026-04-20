@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Members>
+  <Member>
+    <MEMBER_ID>CUA-3001</MEMBER_ID>
+    <FIRST_NAME>Diana</FIRST_NAME>
+    <LAST_NAME>Prince</LAST_NAME>
+    <BIRTH_DATE>1982-04-17</BIRTH_DATE>
+    <ADDR_STATE>WI</ADDR_STATE>
+  </Member>
+  <Member>
+    <MEMBER_ID>CUA-3002</MEMBER_ID>
+    <FIRST_NAME>Clark</FIRST_NAME>
+    <LAST_NAME>Kent</LAST_NAME>
+    <BIRTH_DATE>1978-11-05</BIRTH_DATE>
+    <ADDR_STATE>IL</ADDR_STATE>
+  </Member>
+</Members>

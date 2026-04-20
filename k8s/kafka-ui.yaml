@@ -1,0 +1,105 @@
+﻿# ── Kafka UI ─────────────────────────────────────────────────────────────────────
+# Browser-based UI for inspecting topics, consumer groups, and messages.
+# Accessible at:
+#   http://prism-dns-7visb6rb.hcp.southcentralus.azmk8s.io/kafka-ui
+#
+# Apply:   kubectl apply -f k8s/kafka-ui.yaml
+# Verify:  kubectl get pods,svc,ingress -n prism
+# ────────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-ui
+  namespace: prism
+  labels:
+    app: kafka-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka-ui
+  template:
+    metadata:
+      labels:
+        app: kafka-ui
+    spec:
+      containers:
+        - name: kafka-ui
+          image: provectuslabs/kafka-ui:latest
+          ports:
+            - containerPort: 8080
+          env:
+            # ── Cluster registration ────────────────────────────────────────────
+            # Index 0 registers our single Kafka broker. Add _1_, _2_ entries to
+            # display additional clusters in the same UI instance.
+            - name: KAFKA_CLUSTERS_0_NAME
+              value: "prism"
+            - name: KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS
+              value: "kafka:9092"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 90
+            periodSeconds: 15
+            failureThreshold: 3
+---
+# ── Kafka UI Service (ClusterIP) ─────────────────────────────────────────────────
+# Maps the standard HTTP port 80 to the container's 8080.
+# The Ingress below routes external traffic here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-ui
+  namespace: prism
+  labels:
+    app: kafka-ui
+spec:
+  type: ClusterIP
+  selector:
+    app: kafka-ui
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+---
+# ── Kafka UI Ingress ──────────────────────────────────────────────────────────────
+# Routes /kafka-ui on the AKS public hostname to the kafka-ui Service.
+# Requires the nginx ingress controller to be installed on the cluster:
+#   helm install ingress-nginx ingress-nginx/ingress-nginx \
+#     -n ingress-nginx --create-namespace \
+#     -f k8s/ingress-nginx-values.yaml
+#
+# The rewrite-target annotation strips the /kafka-ui prefix before forwarding to
+# the container, so Kafka UI receives requests at / as it expects.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kafka-ui
+  namespace: prism
+  labels:
+    app: kafka-ui
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/use-regex: "true"
+spec:
+  rules:
+    - host: prism-app.southcentralus.cloudapp.azure.com
+      http:
+        paths:
+          - path: /kafka-ui(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: kafka-ui
+                port:
+                  number: 80

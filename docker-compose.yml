@@ -1,0 +1,103 @@
+﻿# Local development stack for Prism Pipeline
+#
+# Usage:
+#   docker-compose up -d
+#
+# After the containers are healthy, set the following in
+# src/Prism.Pipeline.Runner/appsettings.Development.json:
+#
+#   "ConnectionStrings": {
+#     "PipelineDb": "Server=localhost,1433;Initial Catalog=prism_dev;User ID=sa;Password=YourStrong!Passw0rd;Encrypt=False;TrustServerCertificate=True;"
+#   },
+#   "BlobStorage": {
+#     "ConnectionString": "UseDevelopmentStorage=true",
+#     "ContainerName": "prism-dev"
+#   },
+#   "Kafka": {
+#     "BootstrapServers": "localhost:9092"
+#   },
+#   "CuPipeline": {
+#     "Observability": {
+#       "SqlConnectionString": "Server=localhost,1433;Initial Catalog=prism_dev;User ID=sa;Password=YourStrong!Passw0rd;Encrypt=False;TrustServerCertificate=True;"
+#     }
+#   }
+#
+# Kafka UI is available at http://localhost:8080 once kafka is running.
+
+services:
+
+  # ── Apache Kafka (KRaft mode — no Zookeeper) ──────────────────────────────
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: prism-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  # ── Kafka UI ─────────────────────────────────────────────────────────────────
+  # Browse topics, view messages, and inspect consumer group lag at http://localhost:8080
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: prism-kafka-ui
+    ports:
+      - "8080:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+
+  # ── SQL Server 2022 ───────────────────────────────────────────────────────────
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: prism-sqlserver
+    ports:
+      - "1433:1433"
+    environment:
+      SA_PASSWORD: "YourStrong!Passw0rd"
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "YourStrong!Passw0rd", "-Q", "SELECT 1", "-C"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ── Azurite (Azure Blob Storage emulator) ─────────────────────────────────────
+  # Use connection string: UseDevelopmentStorage=true
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    container_name: prism-azurite
+    ports:
+      - "10000:10000"   # Blob service
+      - "10001:10001"   # Queue service
+      - "10002:10002"   # Table service
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
+    volumes:
+      - azurite-data:/data
+
+volumes:
+  sqlserver-data:
+  azurite-data:

@@ -1,0 +1,53 @@
+# ── Prism Pipeline — Rules Validation Service ──────────────────────────────────
+#
+# Gate 2: Consumes SchemaValidationPassedEvent, runs business rule checks
+# (credit score range, DTI, referential integrity, duplicate member IDs).
+# Strips hard-failure records, writes audit.PipelineValidationReports,
+# publishes BusinessRuleValidationPassedEvent with clean-only payload.
+#
+# Build context: Prism/   (the repo root)
+#
+# Build:
+#   docker build -t prism.azurecr.io/prism-rules-validation:latest \
+#                -f k8s/dockerfiles/Dockerfile.rules-validation .
+# ─────────────────────────────────────────────────────────────────────────────────
+
+# ── Stage 1: Build ───────────────────────────────────────────────────────────────
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+COPY CuPipeline/NuGet.Docker.Config NuGet.Config
+
+COPY nuget-packages/ /nuget-packages-src/
+RUN mkdir -p /nuget-local && \
+    find /nuget-packages-src -name "*.nupkg" -exec cp {} /nuget-local/ \;
+
+COPY src/Prism.Pipeline.Core/Prism.Pipeline.Core.csproj                                           src/Prism.Pipeline.Core/
+COPY src/Prism.Pipeline.Kafka/Prism.Pipeline.Kafka.csproj                                         src/Prism.Pipeline.Kafka/
+COPY src/Prism.Pipeline.Listeners/Prism.Pipeline.Listeners.csproj                                 src/Prism.Pipeline.Listeners/
+COPY src/Prism.Pipeline.Messaging/Prism.Pipeline.Messaging.csproj                                 src/Prism.Pipeline.Messaging/
+COPY src/Prism.Pipeline.Persistence/Prism.Pipeline.Persistence.csproj                             src/Prism.Pipeline.Persistence/
+COPY src/Prism.Pipeline.Service.RulesValidation/Prism.Pipeline.Service.RulesValidation.csproj     src/Prism.Pipeline.Service.RulesValidation/
+
+RUN dotnet restore src/Prism.Pipeline.Service.RulesValidation/Prism.Pipeline.Service.RulesValidation.csproj
+
+COPY src/ src/
+
+RUN dotnet publish src/Prism.Pipeline.Service.RulesValidation/Prism.Pipeline.Service.RulesValidation.csproj \
+    --configuration Release \
+    --output /app/publish \
+    --no-restore
+
+# ── Stage 2: Runtime ─────────────────────────────────────────────────────────────
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+WORKDIR /app
+
+COPY --from=build /app/publish .
+
+RUN adduser --disabled-password --gecos "" appuser && chown -R appuser /app
+USER appuser
+
+EXPOSE 8080
+ENV ASPNETCORE_URLS=http://+:8080
+
+ENTRYPOINT ["dotnet", "Prism.Pipeline.Service.RulesValidation.dll"]

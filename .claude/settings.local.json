@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(powershell:*)",
+      "Bash(dotnet sln:*)",
+      "Read(//c/Users/nandha.kumar/.excalidraw-canvas/**)",
+      "Bash(rm -rf node_modules package-lock.json)",
+      "Bash(npm install)"
+    ]
+  }
+}

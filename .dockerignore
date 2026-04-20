@@ -1,0 +1,33 @@
+# ── Docker build context filter ───────────────────────────────────────────────────
+# Excludes files that are not needed inside the build container.
+# Keeps the context small → faster upload to the Docker daemon.
+
+# Build output
+**/bin/
+**/obj/
+
+# Tests — not needed in the production image
+tests/
+
+# Git
+.git/
+.gitignore
+
+# IDE / OS noise
+.idea/
+.vs/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Local dev secrets — must never reach the image
+appsettings.Development.json
+k8s/secret.yaml
+
+# Telemetry log output
+src/TruStage.Adaptor.Runner/telemetry-logs/
+
+# Sample data — runtime input, not part of the image
+sample-data/

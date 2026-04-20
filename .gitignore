@@ -1,0 +1,36 @@
+# Build output
+bin/
+obj/
+
+# NuGet packages restored at build time — not committed
+# Exception: nuget-packages/ contains first-party/cross-repo .nupkg files
+# that are not published to a feed and must be committed for Docker builds.
+*.nupkg
+*.snupkg
+!nuget-packages/*.nupkg
+!nuget-packages/*.snupkg
+
+# Rider / VS / VS Code
+.idea/
+.vs/
+*.user
+*.suo
+*.userprefs
+.vscode/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Processed file archives — runtime output, not source
+sample-data/**/archive/
+
+# Secrets / local overrides
+appsettings.*.json
+!appsettings.json
+
+# Claude agent action logs — runtime output, not source
+.claude/logs/*.jsonl
+
+# K8s secret manifest — contains base64-encoded credentials, never commit
+k8s/secret.yaml

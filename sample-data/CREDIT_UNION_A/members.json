@@ -1,0 +1,16 @@
+[
+  {
+    "MEMBER_ID": "CUA-2001",
+    "FIRST_NAME": "Alice",
+    "LAST_NAME": "Walker",
+    "BIRTH_DATE": "1990-06-12",
+    "ADDR_STATE": "WI"
+  },
+  {
+    "MEMBER_ID": "CUA-2002",
+    "FIRST_NAME": "Tom",
+    "LAST_NAME": "Harris",
+    "BIRTH_DATE": "1975-02-28",
+    "ADDR_STATE": "MN"
+  }
+]

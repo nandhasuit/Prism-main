@@ -1,0 +1,596 @@
+{
+  "export_metadata": {
+    "cu_id": "BETA-CU-001",
+    "cu_name": "Beta Community Credit Union",
+    "system": "Corelation Keystone v8.4.1",
+    "export_type": "FULL_SNAPSHOT",
+    "export_timestamp": "2026-03-02T02:14:33-06:00",
+    "export_triggered_by": "SCHEDULED_NIGHTLY",
+    "record_count": 5,
+    "includes_transactions": true,
+    "transaction_window_days": 5,
+    "note": "Full member snapshot with 5-day transaction history. All monetary values in USD."
+  },
+  "members": [
+    {
+      "member_key": "M-100011",
+      "personal": {
+        "legal_name": "David James Kowalczyk",
+        "dob": "05/22/1975",
+        "tax_id_masked": "***-**-4421"
+      },
+      "membership_since": "1999-08-10",
+      "status": "A",
+      "employment": {
+        "employer_name": "UW Health",
+        "annual_income": 78400.0
+      },
+      "contact": {
+        "addresses": [
+          {
+            "type": "mailing",
+            "street": "1402 Oak Lane",
+            "city": "Madison",
+            "state": "WI",
+            "zip": "53703"
+          }
+        ],
+        "phones": [
+          {
+            "type": "home",
+            "number": "6085552341"
+          },
+          {
+            "type": "mobile",
+            "number": "6085557001"
+          }
+        ]
+      },
+      "shares": [
+        {
+          "share_id": "0010",
+          "share_type": "S0",
+          "opened": "1999-08-10",
+          "balance": 2300.0,
+          "available_balance": 2300.0,
+          "dividend_rate": 0.005,
+          "status": "A",
+          "transactions": [
+            {
+              "posted_date": "20260301",
+              "amount": 1950.0,
+              "tran_code": 7001,
+              "description": "UW HEALTH PAYROLL DD",
+              "balance_after": 4250.0
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -473.22,
+              "tran_code": 5001,
+              "description": "LOAN PMT L-B001",
+              "balance_after": 3776.78
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -89.5,
+              "tran_code": 3001,
+              "description": "KWIK TRIP #0441 MADISON WI",
+              "balance_after": 3687.28
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -200.0,
+              "tran_code": 6001,
+              "description": "ATM WDRL MONROE ST BRANCH",
+              "balance_after": 3487.28
+            },
+            {
+              "posted_date": "20260228",
+              "amount": -1187.28,
+              "tran_code": 2001,
+              "description": "CHK 3301 RENT FEB",
+              "balance_after": 2300.0
+            }
+          ]
+        }
+      ],
+      "loans": [
+        {
+          "loan_id": "L-B001",
+          "loan_type": "VH",
+          "purpose": "purchase",
+          "origination_dt": "06/15/2023",
+          "original_amount": 24500.0,
+          "current_balance": 18234.11,
+          "rate": 6.25,
+          "term_months": 60,
+          "next_payment_dt": "2026-03-15",
+          "payment_amount": 473.22,
+          "dpd_bucket": "0",
+          "charge_off_dt": null,
+          "channel": "branch",
+          "credit_score_at_orig": 710,
+          "dti_ratio": 0.38,
+          "collateral": {
+            "type": "vehicle",
+            "vin": "1HGCM82633A004421",
+            "year": 2022,
+            "make": "Honda",
+            "model": "Accord",
+            "value": 19500.0
+          }
+        }
+      ],
+      "joint_owners": []
+    },
+    {
+      "member_key": "M-100028",
+      "personal": {
+        "legal_name": "Priya Sunita Nair",
+        "dob": "11/03/1988",
+        "tax_id_masked": "***-**-8812",
+        "credit_score": 815
+      },
+      "membership_since": "2015-09-01",
+      "status": "A",
+      "employment": {
+        "employer_name": "UW-Madison",
+        "annual_income": 112000.0
+      },
+      "contact": {
+        "addresses": [
+          {
+            "type": "primary",
+            "street": "555 University Ave Suite 12",
+            "city": "Madison",
+            "state": "WI",
+            "zip": "53706"
+          },
+          {
+            "type": "mailing",
+            "street": "PO Box 4821",
+            "city": "Madison",
+            "state": "WI",
+            "zip": "53706"
+          }
+        ],
+        "phones": [
+          {
+            "type": "mobile",
+            "number": "6085557890"
+          },
+          {
+            "type": "home",
+            "number": "6085554411"
+          },
+          {
+            "type": "work",
+            "number": "6082621000",
+            "ext": "4821"
+          }
+        ]
+      },
+      "shares": [
+        {
+          "share_id": "0010",
+          "share_type": "S0",
+          "opened": "2015-09-01",
+          "balance": 15000.0,
+          "available_balance": 15000.0,
+          "dividend_rate": 0.005,
+          "status": "A",
+          "transactions": [
+            {
+              "posted_date": "20260301",
+              "amount": 500.0,
+              "tran_code": 4002,
+              "description": "XFER IN FROM DFT-0020",
+              "balance_after": 15500.0
+            },
+            {
+              "posted_date": "20260228",
+              "amount": -500.0,
+              "tran_code": 4001,
+              "description": "XFER OUT TO SAV-0010",
+              "balance_after": 15000.0
+            }
+          ]
+        },
+        {
+          "share_id": "0020",
+          "share_type": "DFT",
+          "opened": "2015-09-01",
+          "balance": 4420.1,
+          "available_balance": 4220.1,
+          "dividend_rate": 0.0,
+          "status": "A",
+          "transactions": [
+            {
+              "posted_date": "20260301",
+              "amount": 4200.0,
+              "tran_code": 7001,
+              "description": "UW-MADISON PAYROLL DIRECT DEP",
+              "balance_after": 8620.1
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -2044.44,
+              "tran_code": 5001,
+              "description": "LOAN PMT L-B002 MORTGAGE",
+              "balance_after": 6575.66
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -369.21,
+              "tran_code": 5001,
+              "description": "LOAN PMT L-B003 PERSONAL",
+              "balance_after": 6206.45
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -850.0,
+              "tran_code": 3001,
+              "description": "WHOLE FOODS MARKET MADISON WI",
+              "balance_after": 5356.45
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -936.35,
+              "tran_code": 9002,
+              "description": "OUTGOING WIRE TRANSFER BROKERAGE",
+              "balance_after": 4420.1
+            }
+          ]
+        },
+        {
+          "share_id": "0030",
+          "share_type": "IRA",
+          "opened": "2019-04-15",
+          "balance": 48200.0,
+          "available_balance": 0.0,
+          "dividend_rate": 0.018,
+          "maturity_dt": "2027-04-15",
+          "status": "A",
+          "transactions": []
+        }
+      ],
+      "loans": [
+        {
+          "loan_id": "L-B002",
+          "loan_type": "RE",
+          "purpose": "purchase",
+          "origination_dt": "03/15/2020",
+          "original_amount": 485000.0,
+          "current_balance": 441200.0,
+          "rate": 2.99,
+          "term_months": 360,
+          "next_payment_dt": "2026-03-15",
+          "payment_amount": 2044.44,
+          "dpd_bucket": "0",
+          "charge_off_dt": null,
+          "channel": "online",
+          "credit_score_at_orig": 812,
+          "dti_ratio": 0.29,
+          "collateral": {
+            "type": "real_estate",
+            "property_address": "555 University Ave Suite 12",
+            "property_city": "Madison",
+            "property_state": "WI",
+            "appraisal_value": 610000.0,
+            "value": 610000.0
+          }
+        },
+        {
+          "loan_id": "L-B003",
+          "loan_type": "PL",
+          "purpose": "debt_consol",
+          "origination_dt": "01/10/2025",
+          "original_amount": 15000.0,
+          "current_balance": 14100.0,
+          "rate": 8.49,
+          "term_months": 48,
+          "next_payment_dt": "2026-03-10",
+          "payment_amount": 369.21,
+          "dpd_bucket": "0",
+          "charge_off_dt": null,
+          "channel": "online",
+          "credit_score_at_orig": 810,
+          "dti_ratio": 0.31,
+          "collateral": null
+        }
+      ],
+      "joint_owners": [
+        "M-100011"
+      ]
+    },
+    {
+      "member_key": "M-100045",
+      "personal": {
+        "legal_name": "Thomas Brennan",
+        "dob": "04/17/1963",
+        "tax_id_masked": "***-**-7734",
+        "credit_score": null
+      },
+      "membership_since": "1995-01-20",
+      "status": "A",
+      "employment": {
+        "employer_name": "Madison Metro Transit",
+        "annual_income": 55000.0
+      },
+      "contact": {
+        "addresses": [
+          {
+            "type": "primary",
+            "street": "30 West Johnson St",
+            "city": "Madison",
+            "state": "WI",
+            "zip": "53703"
+          }
+        ],
+        "phones": [
+          {
+            "type": "home",
+            "number": "6085553312"
+          },
+          {
+            "type": "mobile",
+            "number": "6085559001"
+          }
+        ]
+      },
+      "shares": [
+        {
+          "share_id": "0010",
+          "share_type": "S0",
+          "opened": "1995-01-20",
+          "balance": 3100.0,
+          "available_balance": 3100.0,
+          "dividend_rate": 0.005,
+          "status": "A",
+          "transactions": [
+            {
+              "posted_date": "20260301",
+              "amount": 1650.0,
+              "tran_code": 7001,
+              "description": "MADISON METRO PAYROLL",
+              "balance_after": 4750.0
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -75.0,
+              "tran_code": 3001,
+              "description": "FESTIVAL FOODS MADISON WI",
+              "balance_after": 4675.0
+            },
+            {
+              "posted_date": "20260228",
+              "amount": -1575.0,
+              "tran_code": 2001,
+              "description": "CHK 1881 RENT",
+              "balance_after": 3100.0
+            }
+          ]
+        },
+        {
+          "share_id": "0040",
+          "share_type": "CERT",
+          "opened": "2023-06-01",
+          "balance": 10000.0,
+          "available_balance": 0.0,
+          "dividend_rate": 0.046,
+          "maturity_dt": "2025-06-01",
+          "status": "A",
+          "transactions": []
+        }
+      ],
+      "loans": [
+        {
+          "loan_id": "L-B004",
+          "loan_type": "VH",
+          "purpose": "refi",
+          "origination_dt": "07/20/2021",
+          "original_amount": 12000.0,
+          "current_balance": 4800.0,
+          "rate": 5.99,
+          "term_months": 60,
+          "next_payment_dt": "2026-01-20",
+          "payment_amount": 231.99,
+          "dpd_bucket": "60",
+          "charge_off_dt": null,
+          "channel": "branch",
+          "credit_score_at_orig": 655,
+          "dti_ratio": 0.44,
+          "collateral": {
+            "type": "vehicle",
+            "vin": "2T1BURHE0JC003388",
+            "year": 2018,
+            "make": "Toyota",
+            "model": "Corolla",
+            "value": 8000.0
+          }
+        }
+      ],
+      "joint_owners": []
+    },
+    {
+      "member_key": "M-100067",
+      "personal": {
+        "legal_name": "Yuki Tanaka",
+        "dob": "08/29/1995",
+        "tax_id_masked": "***-**-2290",
+        "credit_score": 780
+      },
+      "membership_since": "2022-05-15",
+      "status": "A",
+      "employment": {
+        "employer_name": "Epic Systems",
+        "annual_income": 89000.0
+      },
+      "contact": {
+        "addresses": [
+          {
+            "type": "primary",
+            "street": "800 East Gorham St Apt 3",
+            "city": "Madison",
+            "state": "WI",
+            "zip": "53703"
+          }
+        ],
+        "phones": [
+          {
+            "type": "mobile",
+            "number": "6085556678"
+          }
+        ]
+      },
+      "shares": [
+        {
+          "share_id": "0010",
+          "share_type": "S0",
+          "opened": "2022-05-15",
+          "balance": 4200.0,
+          "available_balance": 4200.0,
+          "dividend_rate": 0.005,
+          "status": "A",
+          "transactions": [
+            {
+              "posted_date": "20260301",
+              "amount": 3300.0,
+              "tran_code": 7001,
+              "description": "EPIC SYSTEMS CORP PAYROLL",
+              "balance_after": 7500.0
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -233.1,
+              "tran_code": 5001,
+              "description": "LOAN PMT L-B005 STUDENT",
+              "balance_after": 7266.9
+            },
+            {
+              "posted_date": "20260301",
+              "amount": -3066.9,
+              "tran_code": 4001,
+              "description": "XFER TO MM-0020",
+              "balance_after": 4200.0
+            }
+          ]
+        },
+        {
+          "share_id": "0020",
+          "share_type": "MM",
+          "opened": "2023-01-10",
+          "balance": 18500.0,
+          "available_balance": 18500.0,
+          "dividend_rate": 0.041,
+          "status": "A",
+          "transactions": [
+            {
+              "posted_date": "20260301",
+              "amount": 3066.9,
+              "tran_code": 4002,
+              "description": "XFER IN FROM SAV-0010",
+              "balance_after": 18500.0
+            }
+          ]
+        }
+      ],
+      "loans": [
+        {
+          "loan_id": "L-B005",
+          "loan_type": "SL",
+          "purpose": "education",
+          "origination_dt": "08/01/2022",
+          "original_amount": 22000.0,
+          "current_balance": 19800.0,
+          "rate": 4.99,
+          "term_months": 120,
+          "next_payment_dt": "2026-03-01",
+          "payment_amount": 233.1,
+          "dpd_bucket": "0",
+          "charge_off_dt": null,
+          "channel": "online",
+          "credit_score_at_orig": 778,
+          "dti_ratio": 0.22
+        }
+      ],
+      "joint_owners": []
+    },
+    {
+      "member_key": "M-100089",
+      "personal": {
+        "legal_name": "Sandra L. Williams",
+        "dob": "12/01/1970",
+        "tax_id_masked": "***-**-5501",
+        "credit_score": 490
+      },
+      "membership_since": "2001-07-04",
+      "status": "I",
+      "contact": {
+        "addresses": [
+          {
+            "type": "primary",
+            "street": "14 Regent St",
+            "city": "Madison",
+            "state": "WI",
+            "zip": "53726"
+          }
+        ],
+        "phones": [
+          {
+            "type": "home",
+            "number": "6085550001"
+          }
+        ]
+      },
+      "shares": [
+        {
+          "share_id": "0010",
+          "share_type": "S0",
+          "opened": "2001-07-04",
+          "balance": 550.0,
+          "available_balance": 550.0,
+          "dividend_rate": 0.005,
+          "status": "D",
+          "transactions": [
+            {
+              "posted_date": "20260201",
+              "amount": -12.5,
+              "tran_code": 9001,
+              "description": "DORMANCY FEE",
+              "balance_after": 550.0
+            }
+          ]
+        }
+      ],
+      "loans": [
+        {
+          "loan_id": "L-B006",
+          "loan_type": "HE",
+          "purpose": "cashout",
+          "origination_dt": "03/10/2019",
+          "original_amount": 35000.0,
+          "current_balance": 0.0,
+          "rate": 7.99,
+          "term_months": 120,
+          "next_payment_dt": null,
+          "payment_amount": 0.0,
+          "dpd_bucket": "CO",
+          "charge_off_dt": "2024-11-15",
+          "channel": "branch",
+          "credit_score_at_orig": 701,
+          "dti_ratio": 0.45,
+          "collateral": {
+            "type": "real_estate",
+            "property_address": "14 Regent St",
+            "property_city": "Madison",
+            "property_state": "WI",
+            "appraisal_value": 185000.0,
+            "value": 185000.0
+          }
+        }
+      ],
+      "joint_owners": []
+    }
+  ]
+}

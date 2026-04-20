@@ -1,0 +1,25 @@
+﻿<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Prism.Pipeline.Core/Prism.Pipeline.Core.csproj" />
+    <Project Path="src/Prism.Pipeline.CreditUnionJson/Prism.Pipeline.CreditUnionJson.csproj" />
+    <Project Path="src/Prism.Pipeline.Persistence/Prism.Pipeline.Persistence.csproj" />
+    <Project Path="src/Prism.Pipeline.Runner/Prism.Pipeline.Runner.csproj" />
+    <Project Path="src/Prism.Pipeline.Messaging/Prism.Pipeline.Messaging.csproj" />
+    <Project Path="src/Prism.Pipeline.Kafka/Prism.Pipeline.Kafka.csproj" />
+    <Project Path="src/Prism.Pipeline.Listeners/Prism.Pipeline.Listeners.csproj" />
+  </Folder>
+  <Folder Name="/observability/">
+    <Project Path="../../TelemetryApp/src/CuPipeline.Observability/CuPipeline.Observability.csproj" />
+  </Folder>
+  <Folder Name="/validation/">
+    <Project Path="../../DataValidationApp/src/Prism.Pipeline.Validation/Prism.Pipeline.Validation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Prism.Pipeline.Core.Tests/Prism.Pipeline.Core.Tests.csproj" />
+    <Project Path="tests/Prism.Pipeline.CreditUnionJson.Tests/Prism.Pipeline.CreditUnionJson.Tests.csproj" />
+    <Project Path="tests/Prism.Pipeline.Kafka.Tests/Prism.Pipeline.Kafka.Tests.csproj" />
+    <Project Path="tests/Prism.Pipeline.Messaging.Tests/Prism.Pipeline.Messaging.Tests.csproj" />
+    <Project Path="tests/Prism.Pipeline.Listeners.Tests/Prism.Pipeline.Listeners.Tests.csproj" />
+    <Project Path="tests/Prism.Pipeline.Persistence.Tests/Prism.Pipeline.Persistence.Tests.csproj" />
+  </Folder>
+</Solution>

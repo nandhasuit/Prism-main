@@ -1,0 +1,66 @@
+﻿# ── RBAC for prism-observability ──────────────────────────────────────────
+#
+# Grants the observability pod read-only access to the K8s API so that
+# ContainerTelemetryCollectorService can query pods, nodes, and events.
+#
+# Resources queried:
+#   pods    — CoreV1.ListNamespacedPodAsync    → container_telemetry.PodHealth
+#   nodes   — CoreV1.ListNodeAsync             → container_telemetry.NodeHealth
+#   events  — CoreV1.ListNamespacedEventAsync  → container_telemetry.ClusterEvents
+#
+# Apply once per cluster:
+#   kubectl apply -f k8s/rbac-observability.yaml
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prism-observability
+  namespace: prism
+---
+# Role: read pods and events within the prism namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prism-observability-role
+  namespace: prism
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list", "watch"]
+---
+# ClusterRole: read nodes (nodes are cluster-scoped, not namespace-scoped)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prism-observability-node-reader
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prism-observability-rolebinding
+  namespace: prism
+subjects:
+  - kind: ServiceAccount
+    name: prism-observability
+    namespace: prism
+roleRef:
+  kind: Role
+  apiGroup: rbac.authorization.k8s.io
+  name: prism-observability-role
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prism-observability-node-rolebinding
+subjects:
+  - kind: ServiceAccount
+    name: prism-observability
+    namespace: prism
+roleRef:
+  kind: ClusterRole
+  apiGroup: rbac.authorization.k8s.io
+  name: prism-observability-node-reader

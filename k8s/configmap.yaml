@@ -1,0 +1,51 @@
+﻿# ── Prism Pipeline — ConfigMap ─────────────────────────────────────────────────
+# Non-sensitive runtime configuration injected as environment variables.
+# Double-underscore (__) is the .NET convention for nested config keys when
+# using AddEnvironmentVariables() — it maps to the colon (:) separator in
+# appsettings.json (e.g. KAFKA__BOOTSTRAPSERVERS → Kafka:BootstrapServers).
+#
+# Sensitive values (connection strings, passwords) belong in secret.yaml, not here.
+#
+# Apply:   kubectl apply -f k8s/configmap.yaml
+# Verify:  kubectl get configmap prism-pipeline-config -n prism -o yaml
+# ────────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prism-pipeline-config
+  namespace: prism
+  labels:
+    app: prism-pipeline
+data:
+  # ── Kafka ────────────────────────────────────────────────────────────────────
+  # Maps to Kafka:BootstrapServers in appsettings.json via double-underscore notation.
+  # Uses the internal AKS DNS name that resolves to the kafka ClusterIP Service.
+  KAFKA__BOOTSTRAPSERVERS: "kafka:9092"
+
+  # Maps to Kafka:ConsumerGroupPrefix — prefixed to every per-CU consumer group ID
+  # to avoid collisions when multiple environments share the same broker.
+  KAFKA__CONSUMERGROUPPREFIX: "prism-pipeline"
+
+  # ── Pipeline ─────────────────────────────────────────────────────────────────
+  # Maps to Pipeline:ActiveCuIds[0] in appsettings.json.
+  # Add PIPELINE__ACTIVECUIDS__1, __2, etc. to activate additional credit unions.
+  # Each entry registers a full set of five Kafka listener BackgroundServices at startup.
+  PIPELINE__ACTIVECUIDS__0: "CreditUnionJson"
+  PIPELINE__ACTIVECUIDS__1: "ALPHA_CCCU"
+  PIPELINE__ACTIVECUIDS__2: "SIGMA_CCCU"
+  PIPELINE__ACTIVECUIDS__3: "DELTA_CU"
+  PIPELINE__ACTIVECUIDS__4: "OMEGA_FCU"
+
+  # ── Azure Blob Storage ───────────────────────────────────────────────────────
+  # The blob container that holds CU data files and pipeline-temp intermediates.
+  # Maps to BlobStorage:ContainerName in BlobStorageOptions.
+  BlobStorage__ContainerName: "trustage"
+
+  # ── Observability / Telemetry ────────────────────────────────────────────────
+  # Identifies this pipeline instance in the Prism Pipeline telemetry database.
+  Prism__Pipeline__Observability__AdapterId: "Prism"
+
+  # Prism__Pipeline__Observability__SqlConnectionString has been REMOVED from this ConfigMap.
+  # It contained credentials in plaintext and is now injected from the Secret:
+  #   prism-pipeline-secrets / TELEMETRY_SQL_CONNECTION_STRING
+  # All service Deployments inject it via secretKeyRef (see each service's *.yaml).

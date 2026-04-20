@@ -1,0 +1,55 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>NU1603</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Shared libraries -->
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Core\Prism.Pipeline.Core.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Kafka\Prism.Pipeline.Kafka.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Listeners\Prism.Pipeline.Listeners.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Messaging\Prism.Pipeline.Messaging.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Persistence\Prism.Pipeline.Persistence.csproj" />
+    <!-- Service projects — listener classes now live in their respective service projects -->
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Service.Ingestion\Prism.Pipeline.Service.Ingestion.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Service.Transform\Prism.Pipeline.Service.Transform.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Service.SchemaValidation\Prism.Pipeline.Service.SchemaValidation.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Service.RulesValidation\Prism.Pipeline.Service.RulesValidation.csproj" />
+    <ProjectReference Include="..\..\src\Prism.Pipeline.Service.Publishing\Prism.Pipeline.Service.Publishing.csproj" />
+    <!-- Cross-repo: Observability (IPipelineTelemetryService) -->
+    <ProjectReference Include="..\..\..\..\TelemetryApp\src\Prism.Pipeline.Observability\Prism.Pipeline.Observability.csproj"
+                      Condition="Exists('..\..\..\..\TelemetryApp\src\Prism.Pipeline.Observability\Prism.Pipeline.Observability.csproj')" />
+    <PackageReference Include="Prism.Pipeline.Observability" Version="0.1.0"
+                      Condition="!Exists('..\..\..\..\TelemetryApp\src\Prism.Pipeline.Observability\Prism.Pipeline.Observability.csproj')" />
+    <!-- Cross-repo: Validation (IPipelineValidationService) -->
+    <ProjectReference Include="..\..\..\..\DataValidationApp\src\Prism.Pipeline.Validation\Prism.Pipeline.Validation.csproj"
+                      Condition="Exists('..\..\..\..\DataValidationApp\src\Prism.Pipeline.Validation\Prism.Pipeline.Validation.csproj')" />
+    <PackageReference Include="Prism.Pipeline.Validation" Version="1.0.0"
+                      Condition="!Exists('..\..\..\..\DataValidationApp\src\Prism.Pipeline.Validation\Prism.Pipeline.Validation.csproj')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="8.0.2" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="FluentAssertions" Version="6.12.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="FluentAssertions" />
+    <Using Include="Moq" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+</Project>

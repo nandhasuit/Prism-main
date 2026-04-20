@@ -1,0 +1,78 @@
+﻿{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build*)",
+      "Bash(dotnet test*)",
+      "Bash(dotnet restore*)",
+      "Bash(dotnet run*)",
+      "Bash(kubectl apply*)",
+      "Bash(kubectl rollout*)",
+      "Bash(kubectl delete job*)",
+      "Bash(kubectl wait*)",
+      "Bash(kubectl get*)",
+      "Bash(git status)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=process.env.CLAUDE_TOOL_INPUT_FILE_PATH||''; if(p.endsWith('Pipeline.cs') && p.includes('/src/')) { process.stderr.write('[HOOK] New pipeline written.\\nRemember to:\\n  1. Register in ServiceCollectionExtensions.cs: services.AddSingleton<ICanonicalPipeline, ...>()\\n  2. Call builder.Services.Add{CuId}() in Service.Transform/Program.cs\\n  3. Add <ProjectReference> in Service.Transform.csproj\\n  4. Add PIPELINE__ACTIVECUIDS__N in k8s/configmap.yaml\\n'); }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=process.env.CLAUDE_TOOL_INPUT_FILE_PATH||''; if(p.endsWith('Mapper.cs') && p.includes('/src/')) { process.stderr.write('[HOOK] New mapper written. Verify: class and ALL methods are static (static class, static methods, no instance state).\\n'); }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=process.env.CLAUDE_TOOL_INPUT_FILE_PATH||''; if(p.endsWith('Listener.cs') && p.includes('/src/')) { process.stderr.write('[HOOK] New listener written. Verify: inherits from KafkaStageListenerBase<TIn, TOut> and only overrides ProcessAsync() + optional hooks.\\n'); }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=process.env.CLAUDE_TOOL_INPUT_FILE_PATH||''; if(p.includes('Dockerfile.transform')) { process.stderr.write('[HOOK] Dockerfile.transform updated. Also check:\\n  1. New pipeline .csproj added as <ProjectReference> in Service.Transform.csproj\\n  2. builder.Services.Add{CuId}() called in Service.Transform/Program.cs\\n'); }\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=process.env.CLAUDE_TOOL_INPUT_FILE_PATH||''; if(p.includes('configmap.yaml')) { process.stderr.write('[HOOK] configmap.yaml updated. Also update k8s/jobs/topic-provisioner-job.yaml with 10 new Kafka topics for the new CU ID.\\n'); }\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const cmd=process.env.CLAUDE_TOOL_INPUT_COMMAND||''; if(cmd.includes('dotnet build') && !cmd.includes('-warnaserror') && !cmd.includes('--no-incremental')) { process.stderr.write('[HOOK] Build tip: add -warnaserror to enforce zero-warning policy: dotnet build -warnaserror\\n'); }\""
+          }
+        ]
+      }
+    ]
+  }
+}

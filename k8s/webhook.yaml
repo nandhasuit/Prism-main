@@ -1,0 +1,157 @@
+﻿# ── prism-webhook ──────────────────────────────────────────────────────────────
+#
+# HTTP gateway: receives BlobCreated notifications from Azure Event Grid,
+# validates the shared secret, extracts CU ID, publishes BlobDiscoveredEvent
+# to the correct Kafka ingestion topic.
+#
+# This is the ONLY service with an external Ingress. All other services are
+# ClusterIP-only (internal Kafka consumers/producers).
+#
+# DEPLOYMENT.md Issue 6 fix: ssl-redirect annotations are REQUIRED. Without them
+# Let's Encrypt HTTP-01 challenge is redirected to HTTPS and certificate issuance
+# fails. These were missing from the original pipeline.yaml Ingress.
+# ─────────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prism-webhook
+  namespace: prism
+  labels:
+    app: prism-webhook
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: prism-webhook
+  template:
+    metadata:
+      labels:
+        app: prism-webhook
+    spec:
+      initContainers:
+        # Wait for Kafka broker to be accepting connections before starting.
+        # Webhook only produces to Kafka (no consume), but TopicProvisioningService
+        # runs at startup and requires Kafka to be reachable.
+        - name: wait-for-kafka
+          image: confluentinc/cp-kafka:7.5.0
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Waiting for Kafka at kafka:9092..."
+              until kafka-topics --bootstrap-server kafka:9092 --list > /dev/null 2>&1; do
+                echo "  not ready, retrying in 5s..."
+                sleep 5
+              done
+              echo "Kafka is ready."
+      containers:
+        - name: prism-webhook
+          image: prism.azurecr.io/prism-webhook:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          # Inject all config from ConfigMap (ASPNETCORE_URLS, Kafka, Pipeline settings)
+          envFrom:
+            - configMapRef:
+                name: prism-pipeline-config
+          # Inject secrets individually.
+          # SQL connection string required for kafka.WebhookEvents telemetry writes.
+          # Blob storage connection string required for BlobStorage DI registration.
+          env:
+            - name: ConnectionStrings__PipelineDb
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: SQL_CONNECTION_STRING
+            - name: BlobStorage__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: BLOB_STORAGE_CONNECTION_STRING
+          # Probes use HTTP (pod-level) — Azure LB TCP probe is handled separately
+          # by the ingress-nginx-values.yaml annotation on the nginx controller Service.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+      imagePullSecrets:
+        - name: acr-pull-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prism-webhook
+  namespace: prism
+  labels:
+    app: prism-webhook
+spec:
+  type: ClusterIP
+  selector:
+    app: prism-webhook
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+---
+# ── Ingress ───────────────────────────────────────────────────────────────────────
+# Moved from pipeline.yaml. Routes external HTTPS traffic to prism-webhook.
+#
+# CRITICAL ANNOTATIONS (DEPLOYMENT.md Issue 6):
+#   ssl-redirect: "false"        — allows Let's Encrypt HTTP-01 ACME challenge through
+#   force-ssl-redirect: "false"  — same, belt-and-suspenders
+# Without these, nginx redirects the ACME /.well-known/acme-challenge/ path to
+# HTTPS, Let's Encrypt cannot verify domain ownership, and the certificate stays
+# in "invalid" state indefinitely.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prism-webhook
+  namespace: prism
+  labels:
+    app: prism-webhook
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "false"
+spec:
+  tls:
+    - hosts:
+        - prism-app.southcentralus.cloudapp.azure.com
+      secretName: prism-pipeline-tls
+  rules:
+    - host: prism-app.southcentralus.cloudapp.azure.com
+      http:
+        paths:
+          - path: /webhooks
+            pathType: Prefix
+            backend:
+              service:
+                name: prism-webhook
+                port:
+                  number: 80
+          - path: /healthz
+            pathType: Prefix
+            backend:
+              service:
+                name: prism-webhook
+                port:
+                  number: 80

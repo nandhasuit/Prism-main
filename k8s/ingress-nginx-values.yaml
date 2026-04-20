@@ -1,0 +1,36 @@
+﻿# ── ingress-nginx Helm values ─────────────────────────────────────────────────
+#
+# Install (first time):
+#   helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+#   helm repo update
+#   helm install ingress-nginx ingress-nginx/ingress-nginx \
+#     -n ingress-nginx --create-namespace \
+#     -f k8s/ingress-nginx-values.yaml
+#
+# Upgrade (after changes to this file):
+#   helm upgrade ingress-nginx ingress-nginx/ingress-nginx \
+#     -n ingress-nginx \
+#     -f k8s/ingress-nginx-values.yaml
+#
+# Public URL after install:
+#   https://prism-app.southcentralus.cloudapp.azure.com
+# ─────────────────────────────────────────────────────────────────────────────
+controller:
+  # Enable the built-in default backend.
+  # Azure LB always creates an Https probe for port 443 (regardless of annotations).
+  # The probe hits nginx's SSL default server → proxied to the default backend.
+  # The default backend returns 200 on /healthz → LB marks backends healthy.
+  defaultBackend:
+    enabled: true
+
+  service:
+    annotations:
+      # DNS label → prism-app.southcentralus.cloudapp.azure.com
+      service.beta.kubernetes.io/azure-dns-label-name: "prism-app"
+
+      # Force TCP health probes for port 80.
+      service.beta.kubernetes.io/azure-load-balancer-health-probe-protocol: "tcp"
+
+      # For port 443, AKS always creates an Https probe regardless of the protocol
+      # annotation above. Point it at /healthz so it hits the default backend (200).
+      service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path: "/healthz"

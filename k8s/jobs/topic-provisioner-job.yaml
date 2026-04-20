@@ -1,0 +1,116 @@
+﻿# ── topic-provisioner Job ─────────────────────────────────────────────────────────
+#
+# One-shot Kubernetes Job. Creates all 10 pipeline Kafka topics (5 main + 5 DLQ)
+# for each active credit union before any service pod starts consuming/producing.
+#
+# WHY A JOB: With 7 service pods all starting near-simultaneously, each runs its
+# own TopicProvisioningService call on ApplicationStarted. Extracting this to a Job
+# ensures topics exist before services start and avoids 7 concurrent Admin API calls
+# racing to create the same topics.
+#
+# DEPLOYMENT ORDER (enforced by deployment script):
+#   kubectl apply -f k8s/jobs/topic-provisioner-job.yaml
+#   kubectl wait --for=condition=complete job/topic-provisioner -n prism --timeout=120s
+#   # then apply service Deployments
+#
+# RE-DEPLOY NOTE: kubectl apply on a completed Job returns an error.
+# On re-deploy, delete first:
+#   kubectl delete job topic-provisioner -n prism --ignore-not-found
+#   kubectl apply -f k8s/jobs/topic-provisioner-job.yaml
+#
+# Uses the stock confluentinc/cp-kafka image — no custom build needed.
+# ttlSecondsAfterFinished auto-cleans the completed Job pod after 1 hour.
+# ─────────────────────────────────────────────────────────────────────────────────
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: topic-provisioner
+  namespace: prism
+  labels:
+    app: topic-provisioner
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: topic-provisioner
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: topic-provisioner
+          image: confluentinc/cp-kafka:7.5.0
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Waiting for Kafka at kafka:9092..."
+              until kafka-topics --bootstrap-server kafka:9092 --list > /dev/null 2>&1; do
+                echo "  not ready, retrying in 5s..."
+                sleep 5
+              done
+              echo "Kafka ready. Provisioning pipeline topics..."
+
+              # Pipeline topics — one set per active CU.
+              # Add additional sets here when onboarding new credit unions
+              # (mirror the PIPELINE__ACTIVECUIDS values in configmap.yaml).
+              for topic in \
+                creditunionjson_ingestion_listener \
+                creditunionjson_transform_listener \
+                creditunionjson_schema_validation_listener \
+                creditunionjson_rules_validation_listener \
+                creditunionjson_publishing_listener \
+                creditunionjson_ingestion_dlq \
+                creditunionjson_transform_dlq \
+                creditunionjson_schema_validation_dlq \
+                creditunionjson_rules_validation_dlq \
+                creditunionjson_publishing_dlq \
+                alpha_cccu_ingestion_listener \
+                alpha_cccu_transform_listener \
+                alpha_cccu_schema_validation_listener \
+                alpha_cccu_rules_validation_listener \
+                alpha_cccu_publishing_listener \
+                alpha_cccu_ingestion_dlq \
+                alpha_cccu_transform_dlq \
+                alpha_cccu_schema_validation_dlq \
+                alpha_cccu_rules_validation_dlq \
+                alpha_cccu_publishing_dlq \
+                sigma_cccu_ingestion_listener \
+                sigma_cccu_transform_listener \
+                sigma_cccu_schema_validation_listener \
+                sigma_cccu_rules_validation_listener \
+                sigma_cccu_publishing_listener \
+                sigma_cccu_ingestion_dlq \
+                sigma_cccu_transform_dlq \
+                sigma_cccu_schema_validation_dlq \
+                sigma_cccu_rules_validation_dlq \
+                sigma_cccu_publishing_dlq \
+                delta_cu_ingestion_listener \
+                delta_cu_transform_listener \
+                delta_cu_schema_validation_listener \
+                delta_cu_rules_validation_listener \
+                delta_cu_publishing_listener \
+                delta_cu_ingestion_dlq \
+                delta_cu_transform_dlq \
+                delta_cu_schema_validation_dlq \
+                delta_cu_rules_validation_dlq \
+                delta_cu_publishing_dlq \
+                omega_fcu_ingestion_listener \
+                omega_fcu_transform_listener \
+                omega_fcu_schema_validation_listener \
+                omega_fcu_rules_validation_listener \
+                omega_fcu_publishing_listener \
+                omega_fcu_ingestion_dlq \
+                omega_fcu_transform_dlq \
+                omega_fcu_schema_validation_dlq \
+                omega_fcu_rules_validation_dlq \
+                omega_fcu_publishing_dlq; do
+                kafka-topics --bootstrap-server kafka:9092 \
+                  --create --if-not-exists \
+                  --topic "$topic" \
+                  --partitions 1 \
+                  --replication-factor 1
+                echo "  topic ready: $topic"
+              done
+
+              echo "All 10 topics provisioned successfully."

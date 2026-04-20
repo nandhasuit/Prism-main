@@ -1,0 +1,59 @@
+# ── Prism Pipeline — Webhook Service ───────────────────────────────────────────
+#
+# Receives BlobCreated notifications from Azure Event Grid over HTTPS.
+# Validates the shared secret, extracts CU ID, publishes BlobDiscoveredEvent to Kafka.
+#
+# Build context: Prism/   (the repo root)
+#
+# Build:
+#   docker build -t prism.azurecr.io/prism-webhook:latest \
+#                -f k8s/dockerfiles/Dockerfile.webhook .
+# ─────────────────────────────────────────────────────────────────────────────────
+
+# ── Stage 1: Build ───────────────────────────────────────────────────────────────
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+# Use the Docker-safe NuGet config — strips Windows absolute paths and adds
+# the in-repo nuget-packages/ source for first-party/cross-repo packages.
+COPY CuPipeline/NuGet.Docker.Config NuGet.Config
+
+# Flatten pre-packed NuGet packages into /nuget-local/ (flat layout required
+# by NuGet folder source).
+COPY nuget-packages/ /nuget-packages-src/
+RUN mkdir -p /nuget-local && \
+    find /nuget-packages-src -name "*.nupkg" -exec cp {} /nuget-local/ \;
+
+# Copy project files only first — Docker caches the restore layer separately
+# from source so a code change doesn't re-download all packages.
+# Listeners transitively requires Core, Kafka, Messaging, Persistence — include all.
+COPY src/Prism.Pipeline.Core/Prism.Pipeline.Core.csproj                                   src/Prism.Pipeline.Core/
+COPY src/Prism.Pipeline.Kafka/Prism.Pipeline.Kafka.csproj                                 src/Prism.Pipeline.Kafka/
+COPY src/Prism.Pipeline.Listeners/Prism.Pipeline.Listeners.csproj                         src/Prism.Pipeline.Listeners/
+COPY src/Prism.Pipeline.Messaging/Prism.Pipeline.Messaging.csproj                         src/Prism.Pipeline.Messaging/
+COPY src/Prism.Pipeline.Persistence/Prism.Pipeline.Persistence.csproj                     src/Prism.Pipeline.Persistence/
+COPY src/Prism.Pipeline.Service.Webhook/Prism.Pipeline.Service.Webhook.csproj             src/Prism.Pipeline.Service.Webhook/
+
+RUN dotnet restore src/Prism.Pipeline.Service.Webhook/Prism.Pipeline.Service.Webhook.csproj
+
+# Copy the full source now that packages are cached.
+COPY src/ src/
+
+RUN dotnet publish src/Prism.Pipeline.Service.Webhook/Prism.Pipeline.Service.Webhook.csproj \
+    --configuration Release \
+    --output /app/publish \
+    --no-restore
+
+# ── Stage 2: Runtime ─────────────────────────────────────────────────────────────
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+WORKDIR /app
+
+COPY --from=build /app/publish .
+
+RUN adduser --disabled-password --gecos "" appuser && chown -R appuser /app
+USER appuser
+
+EXPOSE 8080
+ENV ASPNETCORE_URLS=http://+:8080
+
+ENTRYPOINT ["dotnet", "Prism.Pipeline.Service.Webhook.dll"]

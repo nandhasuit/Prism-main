@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Prism.Pipeline.Messaging</RootNamespace>
+    <AssemblyName>Prism.Pipeline.Messaging</AssemblyName>
+    <Version>1.0.0</Version>
+    <Authors>Prism</Authors>
+    <Description>Pure contracts library — event records and Kafka interface abstractions for the Prism Credit Union Pipeline messaging pipeline. No runtime dependencies.</Description>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

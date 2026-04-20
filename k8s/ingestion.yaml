@@ -1,0 +1,102 @@
+﻿# ── prism-ingestion ────────────────────────────────────────────────────────────
+#
+# Stage 1: Consumes BlobDiscoveredEvent, downloads blob from Azure Storage to
+# pipeline-temp container, records kafka.BatchJourneys row and stage timing,
+# publishes BlobDownloadCompletedEvent. Also runs BlobPollerService as a fallback
+# polling trigger every 30 seconds.
+# ─────────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prism-ingestion
+  namespace: prism
+  labels:
+    app: prism-ingestion
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prism-ingestion
+  template:
+    metadata:
+      labels:
+        app: prism-ingestion
+    spec:
+      initContainers:
+        - name: wait-for-kafka
+          image: confluentinc/cp-kafka:7.5.0
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Waiting for Kafka at kafka:9092..."
+              until kafka-topics --bootstrap-server kafka:9092 --list > /dev/null 2>&1; do
+                echo "  not ready, retrying in 5s..."
+                sleep 5
+              done
+              echo "Kafka is ready."
+      containers:
+        - name: prism-ingestion
+          image: prism.azurecr.io/prism-ingestion:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: prism-pipeline-config
+          env:
+            - name: ConnectionStrings__PipelineDb
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: SQL_CONNECTION_STRING
+            - name: BlobStorage__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: BLOB_STORAGE_CONNECTION_STRING
+            - name: Prism__Pipeline__Observability__SqlConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: TELEMETRY_SQL_CONNECTION_STRING
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "256Mi"
+            limits:
+              cpu: "300m"
+              memory: "512Mi"
+      imagePullSecrets:
+        - name: acr-pull-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prism-ingestion
+  namespace: prism
+  labels:
+    app: prism-ingestion
+spec:
+  type: ClusterIP
+  selector:
+    app: prism-ingestion
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8081
+      protocol: TCP

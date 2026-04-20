@@ -1,0 +1,103 @@
+﻿# ── prism-publishing ───────────────────────────────────────────────────────────
+#
+# Terminal stage: Consumes BusinessRuleValidationPassedEvent. Bulk-upserts all
+# canonical entities into Azure SQL (cfl.*). Runs Gate 3 post-save reconciliation.
+# Archives source blob to archive/{original-path}. Deletes all pipeline-temp blobs
+# for the batch. Updates kafka.BatchJourneys to Completed with TotalDurationMs.
+# DB I/O bound — scale vertically or tune connection pool before adding replicas.
+# ─────────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prism-publishing
+  namespace: prism
+  labels:
+    app: prism-publishing
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prism-publishing
+  template:
+    metadata:
+      labels:
+        app: prism-publishing
+    spec:
+      initContainers:
+        - name: wait-for-kafka
+          image: confluentinc/cp-kafka:7.5.0
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Waiting for Kafka at kafka:9092..."
+              until kafka-topics --bootstrap-server kafka:9092 --list > /dev/null 2>&1; do
+                echo "  not ready, retrying in 5s..."
+                sleep 5
+              done
+              echo "Kafka is ready."
+      containers:
+        - name: prism-publishing
+          image: prism.azurecr.io/prism-publishing:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8085
+          envFrom:
+            - configMapRef:
+                name: prism-pipeline-config
+          env:
+            - name: ConnectionStrings__PipelineDb
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: SQL_CONNECTION_STRING
+            - name: BlobStorage__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: BLOB_STORAGE_CONNECTION_STRING
+            - name: Prism__Pipeline__Observability__SqlConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: TELEMETRY_SQL_CONNECTION_STRING
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8085
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8085
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "512Mi"
+            limits:
+              cpu: "600m"
+              memory: "1Gi"
+      imagePullSecrets:
+        - name: acr-pull-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prism-publishing
+  namespace: prism
+  labels:
+    app: prism-publishing
+spec:
+  type: ClusterIP
+  selector:
+    app: prism-publishing
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8085
+      protocol: TCP

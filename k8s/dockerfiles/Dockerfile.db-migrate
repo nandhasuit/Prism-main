@@ -1,0 +1,65 @@
+# ── Prism Pipeline — DB Migration Job ──────────────────────────────────────────
+#
+# One-shot Kubernetes Job image. Runs EF Core migrations against PipelineDbContext
+# using the Publishing service as the startup project (it owns the SQL connection
+# and all Persistence project references).
+#
+# Must use the SDK image in BOTH stages — dotnet-ef requires the compiler toolchain.
+# This pod runs once per deployment and exits. It is larger than service images but
+# its runtime is seconds — not a concern.
+#
+# Build context: Prism/   (the repo root)
+#
+# Build:
+#   docker build -t prism.azurecr.io/prism-db-migrate:latest \
+#                -f k8s/dockerfiles/Dockerfile.db-migrate .
+# ─────────────────────────────────────────────────────────────────────────────────
+
+# ── Stage 1: Build ───────────────────────────────────────────────────────────────
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+COPY CuPipeline/NuGet.Docker.Config NuGet.Config
+
+COPY nuget-packages/ /nuget-packages-src/
+RUN mkdir -p /nuget-local && \
+    find /nuget-packages-src -name "*.nupkg" -exec cp {} /nuget-local/ \;
+
+COPY src/Prism.Pipeline.Core/Prism.Pipeline.Core.csproj                                   src/Prism.Pipeline.Core/
+COPY src/Prism.Pipeline.Kafka/Prism.Pipeline.Kafka.csproj                                 src/Prism.Pipeline.Kafka/
+COPY src/Prism.Pipeline.Listeners/Prism.Pipeline.Listeners.csproj                         src/Prism.Pipeline.Listeners/
+COPY src/Prism.Pipeline.Messaging/Prism.Pipeline.Messaging.csproj                         src/Prism.Pipeline.Messaging/
+COPY src/Prism.Pipeline.Persistence/Prism.Pipeline.Persistence.csproj                     src/Prism.Pipeline.Persistence/
+COPY src/Prism.Pipeline.Service.Publishing/Prism.Pipeline.Service.Publishing.csproj       src/Prism.Pipeline.Service.Publishing/
+
+RUN dotnet restore src/Prism.Pipeline.Service.Publishing/Prism.Pipeline.Service.Publishing.csproj
+
+COPY src/ src/
+
+# Build (not publish) — dotnet ef reads the project source, not the published output.
+RUN dotnet build src/Prism.Pipeline.Service.Publishing/Prism.Pipeline.Service.Publishing.csproj \
+    --configuration Release \
+    --no-restore
+
+# Install dotnet-ef global tool (requires SDK, hence SDK runtime image below).
+RUN dotnet tool install --global dotnet-ef --version 8.0.11
+ENV PATH="$PATH:/root/.dotnet/tools"
+
+# ── Stage 2: Runtime (SDK — ef tool requires compiler toolchain) ──────────────────
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS runtime
+WORKDIR /src
+
+# Copy built source tree (ef needs project files + compiled output)
+COPY --from=build /src .
+
+# Copy the dotnet-ef global tool
+COPY --from=build /root/.dotnet/tools /root/.dotnet/tools
+ENV PATH="$PATH:/root/.dotnet/tools"
+ENV DOTNET_ROLL_FORWARD=Major
+
+# Run EF Core migrations on startup.
+# ConnectionStrings__PipelineDb is injected by the K8s Job spec from prism-pipeline-secrets.
+ENTRYPOINT ["dotnet", "ef", "database", "update", \
+            "--project", "src/Prism.Pipeline.Persistence", \
+            "--startup-project", "src/Prism.Pipeline.Service.Publishing", \
+            "--no-build"]

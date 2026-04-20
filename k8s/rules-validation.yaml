@@ -1,0 +1,103 @@
+﻿# ── prism-rules-validation ─────────────────────────────────────────────────────
+#
+# Gate 2: Consumes SchemaValidationPassedEvent, runs business rule checks:
+# credit score range (300-850), debt-to-income ratio (0.00-2.00), non-negative
+# balances, referential integrity (joint owners must be members), duplicate
+# member ID detection. Strips hard-failure records, writes
+# audit.PipelineValidationReports, publishes BusinessRuleValidationPassedEvent.
+# ─────────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prism-rules-validation
+  namespace: prism
+  labels:
+    app: prism-rules-validation
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prism-rules-validation
+  template:
+    metadata:
+      labels:
+        app: prism-rules-validation
+    spec:
+      initContainers:
+        - name: wait-for-kafka
+          image: confluentinc/cp-kafka:7.5.0
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Waiting for Kafka at kafka:9092..."
+              until kafka-topics --bootstrap-server kafka:9092 --list > /dev/null 2>&1; do
+                echo "  not ready, retrying in 5s..."
+                sleep 5
+              done
+              echo "Kafka is ready."
+      containers:
+        - name: prism-rules-validation
+          image: prism.azurecr.io/prism-rules-validation:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8084
+          envFrom:
+            - configMapRef:
+                name: prism-pipeline-config
+          env:
+            - name: ConnectionStrings__PipelineDb
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: SQL_CONNECTION_STRING
+            - name: BlobStorage__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: BLOB_STORAGE_CONNECTION_STRING
+            - name: Prism__Pipeline__Observability__SqlConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: prism-pipeline-secrets
+                  key: TELEMETRY_SQL_CONNECTION_STRING
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8084
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8084
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "150m"
+              memory: "512Mi"
+            limits:
+              cpu: "600m"
+              memory: "1Gi"
+      imagePullSecrets:
+        - name: acr-pull-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prism-rules-validation
+  namespace: prism
+  labels:
+    app: prism-rules-validation
+spec:
+  type: ClusterIP
+  selector:
+    app: prism-rules-validation
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8084
+      protocol: TCP

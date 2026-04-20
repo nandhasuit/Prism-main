@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Prism.Pipeline.Listeners</RootNamespace>
+    <AssemblyName>Prism.Pipeline.Listeners</AssemblyName>
+    <Version>1.0.0</Version>
+    <Authors>Prism</Authors>
+    <Description>Pipeline stage listener base classes — retry, DLQ routing, and graceful shutdown built on BackgroundService.</Description>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="8.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Pipeline.Core\Prism.Pipeline.Core.csproj" />
+    <ProjectReference Include="..\Prism.Pipeline.Kafka\Prism.Pipeline.Kafka.csproj" />
+    <ProjectReference Include="..\Prism.Pipeline.Messaging\Prism.Pipeline.Messaging.csproj" />
+    <ProjectReference Include="..\Prism.Pipeline.Persistence\Prism.Pipeline.Persistence.csproj" />
+    <!--
+      Cross-repo: DataValidationApp sibling repo → prefer ProjectReference for local dev,
+      fall back to NuGet package on CI where the sibling repo is not present.
+    -->
+    <ProjectReference Include="..\..\..\DataValidationApp\src\Prism.Pipeline.Validation\Prism.Pipeline.Validation.csproj"
+                      Condition="Exists('..\..\..\DataValidationApp\src\Prism.Pipeline.Validation\Prism.Pipeline.Validation.csproj')" />
+    <PackageReference Include="Prism.Pipeline.Validation" Version="1.0.0"
+                      Condition="!Exists('..\..\..\DataValidationApp\src\Prism.Pipeline.Validation\Prism.Pipeline.Validation.csproj')" />
+    <!--
+      Cross-repo: TelemetryApp sibling repo → ProjectReference for local dev.
+    -->
+    <ProjectReference Include="..\..\..\..\TelemetryApp\src\Prism.Pipeline.Observability\Prism.Pipeline.Observability.csproj"
+                      Condition="Exists('..\..\..\..\TelemetryApp\src\Prism.Pipeline.Observability\Prism.Pipeline.Observability.csproj')" />
+    <PackageReference Include="Prism.Pipeline.Observability" Version="0.1.0"
+                      Condition="!Exists('..\..\..\..\TelemetryApp\src\Prism.Pipeline.Observability\Prism.Pipeline.Observability.csproj')" />
+  </ItemGroup>
+
+</Project>

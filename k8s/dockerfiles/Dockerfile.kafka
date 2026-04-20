@@ -1,0 +1,4 @@
+# Kafka (KRaft mode — no Zookeeper)
+# Wraps the official Confluent image so it can be pushed to the private ACR.
+# All runtime configuration is supplied via environment variables (K8s ConfigMap/Secret).
+FROM confluentinc/cp-kafka:7.6.0

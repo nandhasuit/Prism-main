@@ -1,0 +1,4 @@
+# Kafka UI — topic browser and consumer-group lag monitor
+# Wraps the official Provectus image so it can be pushed to the private ACR.
+# All runtime configuration is supplied via environment variables (K8s ConfigMap).
+FROM provectuslabs/kafka-ui:latest
